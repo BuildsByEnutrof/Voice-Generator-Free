@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17102b">
+  <meta name="description" content="Free Voice Generator — turn text into speech using voices available in your browser.">
+  <title>Free Voice Generator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #100b1d;
+      --panel: #1c1430;
+      --panel-2: #251a3d;
+      --border: #3b2b59;
+      --text: #f7f2ff;
+      --muted: #b9accd;
+      --accent: #a879ff;
+      --accent-2: #7b4de0;
+      --danger: #ff6b85;
+      --success: #6ee7b7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px 16px 40px;
+      background: radial-gradient(ellipse at top, #30204c 0%, var(--bg) 58%);
+      color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .container { width: min(900px, 100%); margin: 0 auto; }
+    header { text-align: center; margin: 8px 0 26px; }
+    .logo {
+      display: inline-grid; place-items: center; width: 58px; height: 58px;
+      border-radius: 18px; background: linear-gradient(135deg, var(--accent), #6840c6);
+      font-size: 27px; box-shadow: 0 10px 35px #8b5cf655;
+    }
+    h1 { margin: 12px 0 4px; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; }
+    header p { margin: 8px auto 0; max-width: 600px; color: var(--muted); }
+    .card {
+      padding: clamp(18px, 4vw, 28px); background: #1b142beF;
+      border: 1px solid var(--border); border-radius: 22px;
+      box-shadow: 0 20px 60px #0005;
+    }
+    label, .label { display: block; margin: 0 0 8px; font-weight: 650; }
+    textarea, input[type="search"], select {
+      width: 100%; border: 1px solid var(--border); border-radius: 12px;
+      background: #120d20; color: var(--text); padding: 13px 14px;
+      font: inherit; outline: none;
+    }
+    textarea { min-height: 190px; resize: vertical; }
+    textarea:focus, input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #a879ff25; }
+    textarea::placeholder, input::placeholder { color: #897b9f; }
+    .text-tools { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; color: var(--muted); font-size: .88rem; }
+    .text-tools button { padding: 0; border: 0; background: none; color: #d2baff; cursor: pointer; font: inherit; }
+    .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 24px; }
+    .field { min-width: 0; }
+    .voice-search { margin-bottom: 9px; }
+    select { cursor: pointer; }
+    .range-heading { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    output { color: #d8c5ff; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); margin: 12px 0 0; cursor: pointer; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+    button.action {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px;
+      color: var(--text); background: var(--panel-2); font: 650  .98rem inherit;
+      cursor: pointer; transition: transform .15s, filter .15s, opacity .15s;
+    }
+    button.action:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.15); }
+    button.action:focus-visible { outline: 3px solid #c7a6ff; outline-offset: 2px; }
+    button.action:disabled { opacity: .42; cursor: not-allowed; }
+    .primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important; border-color: transparent !important; }
+    .stop { color: #ffc1cb !important; }
+    .status { margin: 18px 0 0; min-height: 25px; color: var(--muted); font-size: .92rem; }
+    .status.live { color: var(--success); }
+    .hint { margin: 20px 0 0; padding: 14px 16px; border-radius: 12px; background: #120d20; color: var(--muted); font-size: .88rem; }
+    footer { text-align: center; color: #9385a8; font-size: .82rem; margin: 18px 0 0; }
+    @media (max-width: 620px) {
+      body { padding: 18px 12px 30px; }
+      .controls { grid-template-columns: 1fr; gap: 15px; }
+      .actions button { flex: 1 1 calc(50% - 10px); }
+      textarea { min-height: 170px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="logo" aria-hidden="true">♫</div>
+      <h1>Free Voice Generator</h1>
+      <p>Turn your words into speech in seconds. Free to use, with no account or API key required.</p>
+    </header>
+
+    <section class="card" aria-label="Text to speech generator">
+      <label for="textInput">Your text</label>
+      <textarea id="textInput" maxlength="15000" placeholder="Type or paste the text you want to hear..."></textarea>
+      <div class="text-tools">
+        <span id="counter" aria-live="polite">0 characters · 0 words</span>
+        <span><button type="button" id="sampleBtn">Try sample text</button> · <button type="button" id="clearBtn">Clear</button></span>
+      </div>
+
+      <div class="controls">
+        <div class="field">
+          <label for="languageSelect">Language</label>
+          <select id="languageSelect"><option value="all">All languages</option></select>
+        </div>
+        <div class="field">
+          <label for="voiceSearch">Find a voice</label>
+          <input class="voice-search" id="voiceSearch" type="search" placeholder="Search voices or languages..." autocomplete="off">
+          <select id="voiceSelect" aria-label="Voice"><option>Loading voices...</option></select>
+        </div>
+        <div class="field">
+          <div class="range-heading"><label for="rate">Speaking speed</label><output id="rateValue" for="rate">1.0×</output></div>
+          <input id="rate" type="range" min="0.5" max="2" step="0.1" value="1">
+        </div>
+        <div class="field">
+          <div class="range-heading"><label for="pitch">Voice pitch</label><output id="pitchValue" for="pitch">1.0</output></div>
+          <input id="pitch" type="range" min="0" max="2" step="0.1" value="1">
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="action primary" id="playBtn" type="button">▶ Generate speech</button>
+        <button class="action" id="pauseBtn" type="button" disabled>Ⅱ Pause</button>
+        <button class="action" id="resumeBtn" type="button" disabled>▶ Resume</button>
+        <button class="action stop" id="stopBtn" type="button" disabled>■ Stop</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite">Ready. Enter some text and press Generate speech.</p>
+      <p class="hint">Voices are provided by your browser and device. The available voices can differ between phones, computers, and browsers. This version speaks aloud but does not create MP3 downloads.</p>
+    </section>
+    <footer>Free Voice Generator · Runs in your browser · No text is sent to a server by this page</footer>
+  </main>
+
+  <script>
+    (() => {
+      const synth = window.speechSynthesis;
+      const textInput = document.getElementById('textInput');
+      const voiceSelect = document.getElementById('voiceSelect');
+      const languageSelect = document.getElementById('languageSelect');
+      const voiceSearch = document.getElementById('voiceSearch');
+      const rateInput = document.getElementById('rate');
+      const pitchInput = document.getElementById('pitch');
+      const status = document.getElementById('status');
+      const playBtn = document.getElementById('playBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const resumeBtn = document.getElementById('resumeBtn');
+      const stopBtn = document.getElementById('stopBtn');
+      let voices = [];
+      let chunks = [];
+      let currentChunk = 0;
+      let generationId = 0;
+
+      const setStatus = (message, live = false) => {
+        status.textContent = message;
+        status.classList.toggle('live', live);
+      };
+
+      function updateCounter() {
+        const text = textInput.value;
+        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        document.getElementById('counter').textContent =
+          `${text.length.toLocaleString()} / 15,000 characters · ${words.toLocaleString()} words`;
+      }
+
+      function populateLanguages() {
+        const selected = languageSelect.value;
+        const langs = [...new Set(voices.map(v => v.lang).filter(Boolean))]
+          .sort((a, b) => a.localeCompare(b));
+        languageSelect.innerHTML = '<option value="all">All languages</option>';
+        langs.forEach(lang => {
+          const option = document.createElement('option');
+          option.value = lang;
+          option.textContent = lang;
+          languageSelect.appendChild(option);
+        });
+        if (langs.includes(selected)) languageSelect.value = selected;
+      }
+
+      function renderVoices() {
+        const lang = languageSelect.value;
+        const query = voiceSearch.value.trim().toLowerCase();
+        const filtered = voices.filter(v => {
+          const matchesLang = lang === 'all' || v.lang === lang;
+          const label = `${v.name} ${v.lang} ${v.voiceURI}`.toLowerCase();
+          return matchesLang && label.includes(query);
+        });
+        voiceSelect.innerHTML = '';
+        if (!filtered.length) {
+          const option = document.createElement('option');
+          option.textContent = voices.length ? 'No matching voices found' : 'No voices available';
+          option.value = '';
+          voiceSelect.appendChild(option);
+          return;
+        }
+        filtered.forEach(v => {
+          const option = document.createElement('option');
+          option.value = v.voiceURI;
+          option.textContent = `${v.name} (${v.lang})${v.default ? ' — Default' : ''}`;
+          voiceSelect.appendChild(option);
+        });
+      }
+
+      function loadVoices() {
+        voices = synth ? synth.getVoices() : [];
+        populateLanguages();
+        renderVoices();
+        if (!voices.length) {
+          setStatus('Waiting for your browser to load its speech voices…');
+        } else if (!synth.speaking && !synth.pending) {
+          setStatus(`${voices.length} voice${voices.length === 1 ? '' : 's'} available. Ready to speak.`);
+        }
+      }
+
+      // Split at sentence boundaries where possible, keeping chunks manageable for browsers.
+      function splitText(text, maxLength = 220) {
+        const sentences = text.match(/[^.!?。！？]+[.!?。！？]?/g) || [text];
+        const result = [];
+        let buffer = '';
+        for (const sentence of sentences) {
+          const part = sentence.trim();
+          if (!part) continue;
+          if ((buffer + ' ' + part).trim().length <= maxLength) {
+            buffer = (buffer + ' ' + part).trim();
+          } else {
+            if (buffer) result.push(buffer);
+            if (part.length <= maxLength) {
+              buffer = part;
+            } else {
+              for (let i = 0; i < part.length; i += maxLength) {
+                const piece = part.slice(i, i + maxLength);
+                if (i + maxLength < part.length) result.push(piece);
+                else buffer = piece;
+              }
+            }
+          }
+        }
+        if (buffer) result.push(buffer);
+        return result;
+      }
+
+      function updateButtons(state) {
+        const active = state === 'speaking' || state === 'paused';
+        playBtn.disabled = active;
+        pauseBtn.disabled = state !== 'speaking';
+        resumeBtn.disabled = state !== 'paused';
+        stopBtn.disabled = !active;
+      }
+
+      function speakNext(id) {
+        if (id !== generationId || currentChunk >= chunks.length) {
+          if (id === generationId) {
+            updateButtons('idle');
+            setStatus('Speech finished.');
+          }
+          return;
+        }
+        const utterance = new SpeechSynthesisUtterance(chunks[currentChunk]);
+        const selected = voices.find(v => v.voiceURI === voiceSelect.value);
+        if (selected) utterance.voice = selected;
+        utterance.rate = Number(rateInput.value);
+        utterance.pitch = Number(pitchInput.value);
+        utterance.onstart = () => {
+          if (id === generationId) {
+            updateButtons('speaking');
+            setStatus(`Speaking… Part ${currentChunk + 1} of ${chunks.length}`, true);
+          }
+        };
+        utterance.onend = () => {
+          if (id !== generationId) return;
+          currentChunk++;
+          speakNext(id);
+        };
+        utterance.onerror = event => {
+          if (id !== generationId || event.error === 'canceled' || event.error === 'interrupted') return;
+          updateButtons('idle');
+          setStatus(`Speech error: ${event.error}. Try another voice or browser.`);
+        };
+        synth.speak(utterance);
+      }
+
+      function stopSpeech(showMessage = true) {
+        generationId++;
+        if (synth) synth.cancel();
+        chunks = [];
+        currentChunk = 0;
+        updateButtons('idle');
+        if (showMessage) setStatus('Speech stopped.');
+      }
+
+      playBtn.addEventListener('click', () => {
+        if (!synth) {
+          setStatus('Sorry, your browser does not support speech synthesis.');
+          return;
+        }
+        const text = textInput.value.trim();
+        if (!text) {
+          setStatus('Please enter some text first.');
+          textInput.focus();
+          return;
+        }
+        stopSpeech(false);
+        const id = generationId;
+        chunks = splitText(text);
+        currentChunk = 0;
+        setStatus('Preparing speech…');
+        updateButtons('speaking');
+        // A short delay lets some browsers finish processing cancel() before new speech.
+        window.setTimeout(() => {
+          if (id === generationId) speakNext(id);
+        }, 80);
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        if (synth && synth.speaking) {
+          synth.pause();
+          updateButtons('paused');
+          setStatus('Speech paused.');
+        }
+      });
+
+      resumeBtn.addEventListener('click', () => {
+        if (synth && synth.paused) {
+          synth.resume();
+          updateButtons('speaking');
+          setStatus('Speech resumed.', true);
+        }
+      });
+
+      stopBtn.addEventListener('click', () => stopSpeech());
+      textInput.addEventListener('input', updateCounter);
+      languageSelect.addEventListener('change', renderVoices);
+      voiceSearch.addEventListener('input', renderVoices);
+      rateInput.addEventListener('input', () => {
+        document.getElementById('rateValue').textContent = `${Number(rateInput.value).toFixed(1)}×`;
+      });
+      pitchInput.addEventListener('input', () => {
+        document.getElementById('pitchValue').textContent = Number(pitchInput.value).toFixed(1);
+      });
+      document.getElementById('clearBtn').addEventListener('click', () => {
+        textInput.value = '';
+        updateCounter();
+        setStatus('Text cleared.');
+        textInput.focus();
+      });
+      document.getElementById('sampleBtn').addEventListener('click', () => {
+        textInput.value = 'Hello and welcome to Free Voice Generator. Type or paste your own text, choose a voice, adjust the speed and pitch, and press Generate speech to hear it read aloud.';
+        updateCounter();
+        setStatus('Sample text added. Press Generate speech when you are ready.');
+      });
+
+      if (!synth) {
+        setStatus('Your browser does not support speech synthesis.');
+        playBtn.disabled = true;
+      } else {
+        loadVoices();
+        if (typeof synth.addEventListener === 'function') {
+          synth.addEventListener('voiceschanged', loadVoices);
+        } else {
+          synth.onvoiceschanged = loadVoices;
+        }
+        // Some browsers populate voices shortly after page load without firing the event.
+        window.setTimeout(loadVoices, 500);
+      }
+      updateCounter();
+    })();
+  </script>
+</body>
+</html>
